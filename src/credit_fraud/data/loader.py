@@ -1,38 +1,31 @@
-"""
-Data loading from S3.
-"""
+# src/credit_fraud/data/loader.py
 
+import duckdb
 import pandas as pd
-import s3fs
 
 from credit_fraud.config.settings import s3_config
 
 
-def load_csv_from_s3(cfg=None):
+def load_parquet_from_s3(cfg=None):
     """
-    Load a CSV file from an S3-compatible object store.
+    Load a Parquet file from S3 using DuckDB (faster than pandas for large files).
 
-    Parameters :
+    Parameters
     cfg : S3Config, optional
-        Storage configuration. Defaults to the singleton from settings.
 
-    Returns :
+    Returns
     pd.DataFrame
-        Raw dataframe as-loaded from the CSV.
     """
     if cfg is None:
         cfg = s3_config
 
-    fs = s3fs.S3FileSystem(
-        client_kwargs={"endpoint_url": cfg.endpoint_url}
-    )
-
     full_path = f"s3://{cfg.bucket}/{cfg.file_path}"
 
     try:
-        with fs.open(full_path) as f:
-            df = pd.read_csv(f)
-    except FileNotFoundError as exc:
+        con = duckdb.connect(database=":memory:")
+        query = f"SELECT * FROM read_parquet('{full_path}')"
+        df = con.sql(query).to_df()
+    except Exception as exc:
         raise FileNotFoundError(
             f"File not found on S3: {full_path}. "
             "Check bucket name and file path in config/settings.py."

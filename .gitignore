@@ -1,2 +1,18 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Venv
+.venv/
+.env/
+
+# Variables d'environnement
+.env
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Reliquats
 dataset/
 *.csv

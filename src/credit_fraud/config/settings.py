@@ -9,7 +9,7 @@ SEED = 42
 class S3Config:
     def __init__(self):
         self.bucket       = "remiguy"
-        self.file_path    = "diffusion/mep/data/raw/creditcard.csv"
+        self.file_path    = "diffusion/mep/data/raw/creditcard.parquet"
         self.endpoint_url = "https://minio.lab.sspcloud.fr"
 
 # Preprocessing

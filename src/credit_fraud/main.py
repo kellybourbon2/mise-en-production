@@ -7,7 +7,7 @@ Run:
 
 import pandas as pd
 
-from credit_fraud.data.loader import load_csv_from_s3
+from credit_fraud.data.loader import load_parquet_from_s3
 from credit_fraud.preprocessing.pipeline import preprocess
 from credit_fraud.training.model import build_weighted_xgb, compute_scale_pos_weight
 from credit_fraud.training.tuning import tune_xgb
@@ -16,7 +16,7 @@ from credit_fraud.evaluation.threshold import find_best_threshold
 
 def run_pipeline():
     # 1. Load raw data
-    df = load_csv_from_s3()
+    df = load_parquet_from_s3()
 
     # 2. Preprocess: scale then stratified split
     split = preprocess(df)
