@@ -13,6 +13,7 @@ from credit_fraud.training.model import build_weighted_xgb, compute_scale_pos_we
 from credit_fraud.training.tuning import tune_xgb
 from credit_fraud.evaluation.metrics import evaluate, business_impact
 from credit_fraud.evaluation.threshold import find_best_threshold
+from credit_fraud.evaluation.cross_validation import cross_validate_model
 
 def run_pipeline():
     # 1. Load raw data
@@ -27,6 +28,8 @@ def run_pipeline():
 
     print("\n[pipeline] Training baseline XGBoost ...")
     base_model.fit(split.X_train, split.y_train)
+
+    cv_summary = cross_validate_model(base_model, split.X_train, split.y_train)
 
     y_pred_base = base_model.predict(split.X_test)
     y_prob_base = base_model.predict_proba(split.X_test)[:, 1]
