@@ -1,6 +1,7 @@
 # 1. Environment Setup
 
-import s3fs
+import duckdb
+import warnings
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -14,8 +15,6 @@ from sklearn.model_selection import train_test_split, RandomizedSearchCV
 from sklearn.preprocessing import RobustScaler
 from xgboost import XGBClassifier
 
-import warnings
-
 sns.set(style="whitegrid", palette="muted")
 pd.set_option('display.max_columns', None)
 SEED = 42
@@ -23,15 +22,13 @@ SEED = 42
 # 2. Data Loading
 
 MY_BUCKET = "remiguy"
-CHEMIN_FICHIER = "diffusion/mep/data/raw/creditcard.csv"
-
-fs = s3fs.S3FileSystem(client_kwargs={"endpoint_url": "https://minio.lab.sspcloud.fr"})
+CHEMIN_PARQUET = "diffusion/mep/data/raw/creditcard.parquet"
 
 try:
-    with fs.open(f"s3://{MY_BUCKET}/{CHEMIN_FICHIER}") as f:
-        df = pd.read_csv(f)
+    con = duckdb.connect(database=":memory:")
+    query_definition = f"SELECT * FROM read_parquet('s3://{MY_BUCKET}/{CHEMIN_PARQUET}')"
+    df = con.sql(query_definition).to_df()
 
-    df.head()
 except FileNotFoundError:
     print("Error: File not found. Check the path.")
 
