@@ -16,6 +16,7 @@ from sklearn.metrics import (recall_score, precision_score, f1_score,
 from sklearn.model_selection import train_test_split, RandomizedSearchCV
 from sklearn.preprocessing import RobustScaler
 from xgboost import XGBClassifier
+from sklearn.model_selection import StratifiedKFold, cross_validate
 
 sns.set(style="whitegrid", palette="muted")
 pd.set_option('display.max_columns', None)
@@ -126,6 +127,50 @@ plt.tight_layout()
 plt.show()
 
 print(results_weighted_df)
+
+# 4.5. Cross-validation
+
+# To obtain a more robust estimate of the model performance, we perform a
+# stratified cross-validation on the training set only.
+# This avoids relying on a single train/test split and gives a better view
+# of the model stability on imbalanced data.
+
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED)
+
+scoring = {
+    'recall': 'recall',
+    'precision': 'precision',
+    'f1': 'f1',
+    'roc_auc': 'roc_auc',
+    'pr_auc': 'average_precision'
+}
+
+cv_results = cross_validate(
+    xgb_model,
+    X_train,
+    y_train,
+    cv=cv,
+    scoring=scoring,
+    n_jobs=-1,
+    return_train_score=False
+)
+
+cv_summary_df = pd.DataFrame([{
+    "Model": "XGBoost (Weighted) - CV",
+    "Recall_mean": cv_results['test_recall'].mean(),
+    "Recall_std": cv_results['test_recall'].std(),
+    "Precision_mean": cv_results['test_precision'].mean(),
+    "Precision_std": cv_results['test_precision'].std(),
+    "F1_mean": cv_results['test_f1'].mean(),
+    "F1_std": cv_results['test_f1'].std(),
+    "ROC-AUC_mean": cv_results['test_roc_auc'].mean(),
+    "ROC-AUC_std": cv_results['test_roc_auc'].std(),
+    "PR-AUC_mean": cv_results['test_pr_auc'].mean(),
+    "PR-AUC_std": cv_results['test_pr_auc'].std()
+}])
+
+print("\n--- Cross-validation results (training set only) ---")
+print(cv_summary_df)
 
 
 # 5. Hyperparameter Optimization and Final Results
