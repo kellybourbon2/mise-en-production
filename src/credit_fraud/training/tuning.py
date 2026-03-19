@@ -7,6 +7,8 @@ import warnings
 from sklearn.model_selection import RandomizedSearchCV
 
 from credit_fraud.config.settings import tuning_cfg, SEED
+from credit_fraud.logger import get_logger
+logger = get_logger(__name__)
 
 
 def tune_xgb(base_model, X_train, y_train, cfg=None, seed=SEED):
@@ -47,11 +49,11 @@ def tune_xgb(base_model, X_train, y_train, cfg=None, seed=SEED):
             n_jobs=cfg.n_jobs,
         )
 
-        print(f"[tuning] Starting RandomizedSearchCV "
+        logger.info(f"Starting RandomizedSearchCV "
               f"(n_iter={cfg.n_iter}, cv={cfg.cv}, scoring={cfg.scoring}) ...")
         search.fit(X_train, y_train)
 
-    print(f"[tuning] Best params: {search.best_params_}")
-    print(f"[tuning] Best CV score ({cfg.scoring}): {search.best_score_:.4f}")
+    logger.info(f"Best params: {search.best_params_}")
+    logger.info(f"Best CV score ({cfg.scoring}): {search.best_score_:.4f}")
 
     return search.best_estimator_, search.best_params_

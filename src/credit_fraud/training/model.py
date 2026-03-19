@@ -5,6 +5,8 @@ XGBoost model factory with cost-sensitive (class-weighted) training.
 from xgboost import XGBClassifier
 
 from credit_fraud.config.settings import model_cfg, SEED
+from credit_fraud.logger import get_logger
+logger = get_logger(__name__)
 
 
 def compute_scale_pos_weight(y_train):
@@ -25,7 +27,7 @@ def compute_scale_pos_weight(y_train):
     """
     counts = y_train.value_counts()
     ratio  = counts[0] / counts[1]
-    print(f"[model] scale_pos_weight = {ratio:.2f} "
+    logger.info(f"scale_pos_weight = {ratio:.2f} "
           f"(neg: {counts[0]:,}, pos: {counts[1]:,})")
     return ratio
 

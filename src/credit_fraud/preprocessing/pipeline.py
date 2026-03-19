@@ -7,6 +7,8 @@ from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import RobustScaler
 
 from credit_fraud.config.settings import preprocessing_cfg, SEED
+from credit_fraud.logger import get_logger
+logger = get_logger(__name__)
 
 
 class SplitData:
@@ -52,7 +54,7 @@ def scale_features(df, cfg=None):
     for scaled_col, values in reversed(list(scaled_cols.items())):
         df.insert(0, scaled_col, values)
 
-    print(f"[preprocessing] Scaled columns: {list(scaled_cols.keys())}")
+    logger.info(f"Scaled columns: {list(scaled_cols.keys())}")
     return df
 
 
@@ -83,8 +85,8 @@ def split_data(df, cfg=None, seed=SEED):
         stratify=y,
     )
 
-    print(
-        f"[preprocessing] Split -> train: {X_train.shape}, test: {X_test.shape} "
+    logger.info(
+        f"Split -> train: {X_train.shape}, test: {X_test.shape} "
         f"| fraud rate train: {y_train.mean()*100:.3f}% "
         f"| fraud rate test: {y_test.mean()*100:.3f}%"
     )

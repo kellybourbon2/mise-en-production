@@ -16,3 +16,6 @@ __pycache__/
 # Reliquats
 dataset/
 *.csv
+
+# Logs
+*.log

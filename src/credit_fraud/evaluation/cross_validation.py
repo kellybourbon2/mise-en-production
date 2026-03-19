@@ -6,6 +6,8 @@ import pandas as pd
 from sklearn.model_selection import StratifiedKFold, cross_validate
 
 from credit_fraud.config.settings import SEED
+from credit_fraud.logger import get_logger
+logger = get_logger(__name__)
 
 
 def cross_validate_model(model, X_train, y_train, n_splits=5, seed=SEED):
@@ -60,6 +62,6 @@ def cross_validate_model(model, X_train, y_train, n_splits=5, seed=SEED):
         "PR-AUC_std":     cv_results["test_pr_auc"].std(),
     }])
 
-    print("\n--- Cross-validation results (training set only) ---")
-    print(summary.to_string(index=False))
+    logger.info("--- Cross-validation results (training set only) ---")
+    logger.info(summary.to_string(index=False))
     return summary

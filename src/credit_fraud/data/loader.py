@@ -4,6 +4,8 @@ import duckdb
 import pandas as pd
 
 from credit_fraud.config.settings import s3_config
+from credit_fraud.logger import get_logger
+logger = get_logger(__name__)
 
 
 def load_parquet_from_s3(cfg=None):
@@ -31,5 +33,5 @@ def load_parquet_from_s3(cfg=None):
             "Check bucket name and file path in config/settings.py."
         ) from exc
 
-    print(f"[loader] Loaded {df.shape[0]:,} rows x {df.shape[1]} columns from {full_path}")
+    logger.info(f"Loaded {df.shape[0]:,} rows x {df.shape[1]} columns from {full_path}")
     return df

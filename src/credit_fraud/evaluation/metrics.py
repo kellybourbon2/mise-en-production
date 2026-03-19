@@ -9,6 +9,8 @@ from sklearn.metrics import (
     roc_auc_score, average_precision_score,
     confusion_matrix,
 )
+from credit_fraud.logger import get_logger
+logger = get_logger(__name__)
 
 
 class ModelScores:
@@ -76,8 +78,8 @@ def evaluate(model_name, y_true, y_pred, y_prob):
         roc_auc=roc_auc_score(y_true, y_prob),
         pr_auc=average_precision_score(y_true, y_prob),
     )
-    print(
-        f"[metrics] {model_name} -> "
+    logger.info(
+        f"{model_name} -> "
         f"Recall={scores.recall:.3f} | Precision={scores.precision:.3f} | "
         f"F1={scores.f1:.3f} | ROC-AUC={scores.roc_auc:.4f} | PR-AUC={scores.pr_auc:.4f}"
     )
@@ -102,5 +104,5 @@ def business_impact(y_true, y_pred):
         false_negatives=int(fn),
         true_negatives=int(tn),
     )
-    print(f"[metrics] Business impact:\n{impact.report()}")
+    logger.info(f"Business impact:{impact.report()}")
     return impact

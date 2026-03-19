@@ -4,6 +4,8 @@ Decision-threshold optimisation on the Precision-Recall curve.
 
 import numpy as np
 from sklearn.metrics import precision_recall_curve
+from credit_fraud.logger import get_logger
+logger = get_logger(__name__)
 
 
 class ThresholdResult:
@@ -52,7 +54,7 @@ def find_best_threshold(y_true, y_scores):
     best_threshold = float(thresholds[best_idx])
     best_f1        = float(f1_scores[best_idx])
 
-    print(f"[threshold] Optimal threshold: {best_threshold:.4f} -> F1={best_f1:.4f}")
+    logger.info(f"Optimal threshold: {best_threshold:.4f} -> F1={best_f1:.4f}")
 
     return ThresholdResult(
         threshold=best_threshold,

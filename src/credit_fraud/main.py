@@ -14,6 +14,10 @@ from credit_fraud.training.tuning import tune_xgb
 from credit_fraud.evaluation.metrics import evaluate, business_impact
 from credit_fraud.evaluation.threshold import find_best_threshold
 from credit_fraud.evaluation.cross_validation import cross_validate_model
+from credit_fraud.logger import setup_logging, get_logger
+
+setup_logging()
+logger = get_logger("credit_fraud.main")
 
 def run_pipeline():
     # 1. Load raw data
@@ -26,7 +30,7 @@ def run_pipeline():
     scale_weight = compute_scale_pos_weight(split.y_train)
     base_model   = build_weighted_xgb(scale_weight)
 
-    print("\n[pipeline] Training baseline XGBoost ...")
+    logger.info("Training baseline XGBoost ...")
     base_model.fit(split.X_train, split.y_train)
 
     cv_summary = cross_validate_model(base_model, split.X_train, split.y_train)
@@ -67,8 +71,8 @@ def run_pipeline():
         optimised_scores.to_series(),
         threshold_scores.to_series(),
     ])
-    print("\n=== Final Results ===")
-    print(summary.to_string(index=False))
+    logger.info("=== Final Results ===")
+    logger.info(summary.to_string(index=False))
 
 if __name__ == "__main__":
     run_pipeline()
