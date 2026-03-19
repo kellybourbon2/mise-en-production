@@ -9,7 +9,7 @@ RUN curl -LsSf https://astral.sh/uv/install.sh | sh
 ENV PATH="/root/.local/bin/:$PATH"
 
 # Install project dependencies
-COPY pyproject.toml .
+COPY pyproject.toml uv.lock README.md .
 RUN uv sync
 
 CMD ["uv", "run", "main.py"]
