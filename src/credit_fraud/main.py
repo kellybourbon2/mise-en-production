@@ -1,0 +1,71 @@
+"""
+Main pipeline orchestrator for the credit-card fraud detection project.
+
+Run:
+    python -m credit_fraud.main
+"""
+
+import pandas as pd
+
+from credit_fraud.data.loader import load_csv_from_s3
+from credit_fraud.preprocessing.pipeline import preprocess
+from credit_fraud.training.model import build_weighted_xgb, compute_scale_pos_weight
+from credit_fraud.training.tuning import tune_xgb
+from credit_fraud.evaluation.metrics import evaluate, business_impact
+from credit_fraud.evaluation.threshold import find_best_threshold
+
+def run_pipeline():
+    # 1. Load raw data
+    df = load_csv_from_s3()
+
+    # 2. Preprocess: scale then stratified split
+    split = preprocess(df)
+
+    # 3. Baseline model (cost-sensitive, default hyperparameters)
+    scale_weight = compute_scale_pos_weight(split.y_train)
+    base_model   = build_weighted_xgb(scale_weight)
+
+    print("\n[pipeline] Training baseline XGBoost ...")
+    base_model.fit(split.X_train, split.y_train)
+
+    y_pred_base = base_model.predict(split.X_test)
+    y_prob_base = base_model.predict_proba(split.X_test)[:, 1]
+
+    baseline_scores = evaluate("XGBoost (Weighted)", split.y_test, y_pred_base, y_prob_base)
+
+    # 4. Hyperparameter optimisation
+    best_model, best_params = tune_xgb(
+        build_weighted_xgb(scale_weight),  # fresh instance to tune
+        split.X_train,
+        split.y_train,
+    )
+
+    y_pred_opt = best_model.predict(split.X_test)
+    y_prob_opt = best_model.predict_proba(split.X_test)[:, 1]
+
+    optimised_scores = evaluate("XGBoost (Optimised)", split.y_test, y_pred_opt, y_prob_opt)
+
+    # 5. Threshold optimisation
+    threshold_result = find_best_threshold(split.y_test, y_prob_opt)
+
+    y_pred_thresh   = threshold_result.apply(y_prob_opt)
+    threshold_scores = evaluate(
+        f"XGBoost (threshold={threshold_result.threshold:.2f})",
+        split.y_test,
+        y_pred_thresh,
+        y_prob_opt,
+    )
+
+    impact = business_impact(split.y_test, y_pred_thresh)
+
+    # 6. Summary table
+    summary = pd.DataFrame([
+        baseline_scores.to_series(),
+        optimised_scores.to_series(),
+        threshold_scores.to_series(),
+    ])
+    print("\n=== Final Results ===")
+    print(summary.to_string(index=False))
+
+if __name__ == "__main__":
+    run_pipeline()
