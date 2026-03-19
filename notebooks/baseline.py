@@ -1,20 +1,21 @@
 # 1. Environment Setup
 
-import s3fs
+import duckdb
+import warnings
 
 import matplotlib.pyplot as plt
 import numpy as np
 import seaborn as sns
 import pandas as pd
 
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
 from sklearn.metrics import (recall_score, precision_score, f1_score,
                              roc_auc_score, average_precision_score,
                              confusion_matrix, precision_recall_curve)
 from sklearn.model_selection import train_test_split, RandomizedSearchCV
 from sklearn.preprocessing import RobustScaler
 from xgboost import XGBClassifier
-
-import warnings
 
 sns.set(style="whitegrid", palette="muted")
 pd.set_option('display.max_columns', None)
@@ -23,17 +24,16 @@ SEED = 42
 # 2. Data Loading
 
 MY_BUCKET = "remiguy"
-CHEMIN_FICHIER = "diffusion/mep/data/raw/creditcard.csv"
-
-fs = s3fs.S3FileSystem(client_kwargs={"endpoint_url": "https://minio.lab.sspcloud.fr"})
+CHEMIN_PARQUET = "diffusion/mep/data/raw/creditcard.parquet"
 
 try:
-    with fs.open(f"s3://{MY_BUCKET}/{CHEMIN_FICHIER}") as f:
-        df = pd.read_csv(f)
+    con = duckdb.connect(database=":memory:")
+    query_definition = f"SELECT * FROM read_parquet('s3://{MY_BUCKET}/{CHEMIN_PARQUET}')"
+    df = con.sql(query_definition).to_df()
 
-    df.head()
-except FileNotFoundError:
-    print("Error: File not found. Check the path.")
+except Exception as e:
+    print(f"Error while loading data: {e}")
+    raise
 
 # Data preview
 print(f"Dataset dimensions: {df.shape}")
@@ -54,29 +54,24 @@ print(df.isnull().sum().max())
 # **Stratified Split:** During the Train/Test split, we use the `stratify` option.
 # This ensures that the proportion of frauds (0.17%) is kept identical in both datasets.
 
-# 3.1. Scaling of Amount and Time
-rob_scaler = RobustScaler()
-
-df['scaled_amount'] = rob_scaler.fit_transform(df['Amount'].values.reshape(-1, 1))
-df['scaled_time'] = rob_scaler.fit_transform(df['Time'].values.reshape(-1, 1))
-
-# We remove the old columns
-df.drop(['Time', 'Amount'], axis=1, inplace=True)
-
-# We place the scaled columns at the beginning for neatness (optional)
-scaled_amount = df['scaled_amount']
-scaled_time = df['scaled_time']
-df.drop(['scaled_amount', 'scaled_time'], axis=1, inplace=True)
-df.insert(0, 'scaled_amount', scaled_amount)
-df.insert(1, 'scaled_time', scaled_time)
-
-# 3.2. Separating Features / Target
+# 3.1. Separating Features / Target
 X = df.drop('Class', axis=1)
 y = df['Class']
 
-# 3. Stratified Split (Important to keep fraud proportion in test and train)
+# 3.2. Stratified Split (Important to keep fraud proportion in test and train)
 X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2,
                                                     random_state=SEED, stratify=y)
+
+# 3.3. Scaling of Amount and Time with a Pipeline
+numeric_to_scale = ['Amount', 'Time']
+remaining_features = [col for col in X_train.columns if col not in numeric_to_scale]
+
+preprocessor = ColumnTransformer(
+    transformers=[
+        ('scaled_amount_time', RobustScaler(), numeric_to_scale),
+        ('remaining_features', 'passthrough', remaining_features)
+    ]
+)
 
 print("Data ready for the model!")
 print(f"Train shape: {X_train.shape}, Test shape: {X_test.shape}")
@@ -96,12 +91,14 @@ scale_weight = count_neg / count_pos
 print(f"Calculated weighting factor: {scale_weight:.2f}")
 
 # 4.2. Train XGBoost with class weighting
-xgb_model = XGBClassifier(
-    scale_pos_weight=scale_weight,
-    use_label_encoder=False,
-    eval_metric='logloss',
-    random_state=SEED
-)
+xgb_model = Pipeline([
+    ('preprocessor', preprocessor),
+    ('model', XGBClassifier(
+        scale_pos_weight=scale_weight,
+        eval_metric='logloss',
+        random_state=SEED
+    ))
+])
 
 # 4.3. Training and evaluation
 print("Training XGBoost (Weighted)...")
@@ -143,19 +140,22 @@ warnings.filterwarnings('ignore')
 # --- 5.a. Fine-tuning XGBoost (weighted) ---
 
 param_grid_xgb = {
-    'n_estimators': [100, 200, 300],
-    'learning_rate': [0.01, 0.05, 0.1, 0.2],
-    'max_depth': [3, 5, 7, 10],
-    'subsample': [0.6, 0.8, 1.0],
-    'colsample_bytree': [0.6, 0.8, 1.0],
-    'gamma': [0, 0.1, 0.2, 0.5]
+    'model__n_estimators': [100, 200, 300],
+    'model__learning_rate': [0.01, 0.05, 0.1, 0.2],
+    'model__max_depth': [3, 5, 7, 10],
+    'model__subsample': [0.6, 0.8, 1.0],
+    'model__colsample_bytree': [0.6, 0.8, 1.0],
+    'model__gamma': [0, 0.1, 0.2, 0.5]
 }
 
-xgb_base = XGBClassifier(
-    scale_pos_weight=scale_weight,
-    eval_metric='logloss',
-    random_state=SEED
-)
+xgb_base = Pipeline([
+    ('preprocessor', preprocessor),
+    ('model', XGBClassifier(
+        scale_pos_weight=scale_weight,
+        eval_metric='logloss',
+        random_state=SEED
+    ))
+])
 
 random_search = RandomizedSearchCV(
     estimator=xgb_base,
@@ -247,7 +247,7 @@ precisions, recalls, thresholds = precision_recall_curve(y_test, y_scores)
 
 # 6.3. Find the optimal threshold for F1
 # F1 = 2 * (precision * recall) / (precision + recall)
-f1_scores = 2 * (precisions * recalls) / (precisions + recalls)
+f1_scores = 2 * (precisions[:-1] * recalls[:-1]) / (precisions[:-1] + recalls[:-1])
 # Handle potential NaN if precision + recall is 0
 f1_scores = np.nan_to_num(f1_scores)
 best_idx = np.argmax(f1_scores)
@@ -264,7 +264,7 @@ fig, ax = plt.subplots(1, 2, figsize=(15, 6))
 
 # Plot A: Precision-Recall Curve
 ax[0].plot(recalls, precisions, label='XGBoost', color='teal', lw=2)
-ax[0].scatter(recalls[best_idx], precisions[best_idx], marker='o',
+ax[0].scatter(recalls[:-1][best_idx], precisions[:-1][best_idx], marker='o',
             color='red', label=f'Best F1 (Threshold={best_threshold:.2f})', zorder=5)
 ax[0].set_title('Precision-Recall Curve')
 ax[0].set_xlabel('Recall')
