@@ -6,6 +6,8 @@ Run:
 """
 
 import pandas as pd
+import joblib
+import os
 
 from credit_fraud.data.loader import load_parquet_from_s3
 from credit_fraud.preprocessing.pipeline import preprocess
@@ -76,3 +78,7 @@ def run_pipeline():
 
 if __name__ == "__main__":
     run_pipeline()
+
+
+os.makedirs("models", exist_ok=True)
+joblib.dump(best_model, "models/model.joblib")

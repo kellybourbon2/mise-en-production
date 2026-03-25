@@ -94,19 +94,27 @@ def split_data(df, cfg=None, seed=SEED):
 
 
 def preprocess(df, cfg=None, seed=SEED):
-    """
-    Full preprocessing pipeline: scale then split.
-
-    Parameters :
-    df : pd.DataFrame
-    cfg : PreprocessingConfig, optional
-    seed : int
-
-    Returns :
-    SplitData
-    """
     if cfg is None:
         cfg = preprocessing_cfg
 
-    df_scaled = scale_features(df, cfg)
-    return split_data(df_scaled, cfg, seed)
+    # 1. split first
+    split = split_data(df, cfg, seed)
+
+    # 2. fit scaler on train only
+    scaler = RobustScaler()
+    
+    X_train = split.X_train.copy()
+    X_test  = split.X_test.copy()
+
+    for col in cfg.columns_to_scale:
+        scaler.fit(X_train[[col]])
+        X_train[f"scaled_{col.lower()}"] = scaler.transform(X_train[[col]])
+        X_test[f"scaled_{col.lower()}"]  = scaler.transform(X_test[[col]])
+    
+    X_train.drop(list(cfg.columns_to_scale), axis=1, inplace=True)
+    X_test.drop(list(cfg.columns_to_scale), axis=1, inplace=True)
+
+    split.X_train = X_train
+    split.X_test  = X_test
+
+    return split

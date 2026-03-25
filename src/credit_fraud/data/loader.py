@@ -24,6 +24,7 @@ def load_parquet_from_s3(cfg=None):
     full_path = f"s3://{cfg.bucket}/{cfg.file_path}"
 
     try:
+        
         con = duckdb.connect(database=":memory:")
         query = f"SELECT * FROM read_parquet('{full_path}')"
         df = con.sql(query).to_df()
