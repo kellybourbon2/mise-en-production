@@ -5,6 +5,7 @@ FastAPI application exposing the fraud detection model.
 import joblib
 import pandas as pd
 
+from fastapi.responses import HTMLResponse
 from fastapi import FastAPI
 from pydantic import BaseModel
 from pathlib import Path
@@ -57,11 +58,15 @@ class TransactionInput(BaseModel):
     V27: float
     V28: float
 
-
-@app.get("/")
+@app.get("/", response_class=HTMLResponse)
 def root():
-    return {"message": "<b>Credit fraud detection API is running</b>"}
-
+    return """
+    <html>
+        <body>
+            <h1>Credit fraud detection API is running</h1>
+        </body>
+    </html>
+    """
 
 
 FEATURES = [
