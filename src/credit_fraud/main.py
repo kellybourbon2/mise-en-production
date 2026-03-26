@@ -6,6 +6,8 @@ Run:
 """
 
 import pandas as pd
+import joblib
+import os
 
 from credit_fraud.data.loader import load_parquet_from_s3
 from credit_fraud.preprocessing.pipeline import preprocess
@@ -55,7 +57,7 @@ def run_pipeline():
     # 5. Threshold optimisation
     threshold_result = find_best_threshold(split.y_test, y_prob_opt)
 
-    y_pred_thresh   = threshold_result.apply(y_prob_opt)
+    y_pred_thresh    = threshold_result.apply(y_prob_opt)
     threshold_scores = evaluate(
         f"XGBoost (threshold={threshold_result.threshold:.2f})",
         split.y_test,
@@ -73,6 +75,11 @@ def run_pipeline():
     ])
     logger.info("=== Final Results ===")
     logger.info(summary.to_string(index=False))
+
+    # 7. Save best model
+    os.makedirs("models", exist_ok=True)
+    joblib.dump(best_model, "models/model.joblib")
+    logger.info("Best model saved to models/model.joblib")
 
 if __name__ == "__main__":
     run_pipeline()
