@@ -76,10 +76,13 @@ def run_pipeline():
     logger.info("=== Final Results ===")
     logger.info(summary.to_string(index=False))
 
-    # 7. Save best model
-    os.makedirs("models", exist_ok=True)
-    joblib.dump(best_model, "models/model.joblib")
-    logger.info("Best model saved to models/model.joblib")
+    # 7. Save best model and threshold
+    artifact = {
+        "model": best_model,
+        "threshold": threshold_result.threshold
+    }
+    joblib.dump(artifact, "src/models/model.joblib")
+    logger.info(f"Model and threshold ({threshold_result.threshold:.4f}) saved to src/models/model.joblib")
 
 if __name__ == "__main__":
     run_pipeline()
