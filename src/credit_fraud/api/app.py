@@ -7,6 +7,7 @@ import pandas as pd
 
 from fastapi import FastAPI
 from pydantic import BaseModel
+from pathlib import Path
 
 THRESHOLD = 0.9084
 
@@ -15,7 +16,13 @@ app = FastAPI(
     root_path="/proxy/8000",
 )
 
-model = joblib.load("models/model.joblib")
+
+BASE_DIR = Path(__file__).resolve().parents[2]
+MODEL_PATH = BASE_DIR / "models" / "model.joblib"
+
+print("Loading model from:", MODEL_PATH)  # debug
+
+model = joblib.load(MODEL_PATH)
 
 
 class TransactionInput(BaseModel):

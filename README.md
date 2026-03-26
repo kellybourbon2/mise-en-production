@@ -1,5 +1,16 @@
 dataset link : https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud
 
+## To run the code : 
+
+```bash
+bash install.sh
+uv run python -m credit_fraud.main
+uv run uvicorn credit_fraud.api.app:app --app-dir src --reload
+```
+
+Then go to  PORTS, Forwarded Address, right click on the link, open in Browser
+
+
 # Credit Card Fraud Detection – Deployment Project (S3 Data Source)
 ## Context
 
