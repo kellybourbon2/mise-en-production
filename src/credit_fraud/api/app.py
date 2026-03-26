@@ -60,7 +60,7 @@ class TransactionInput(BaseModel):
 
 @app.get("/")
 def root():
-    return {"message": "Credit fraud detection API is running"}
+    return {"message": "<b>Credit fraud detection API is running</b>"}
 
 
 
