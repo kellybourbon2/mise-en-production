@@ -1,0 +1,193 @@
+---
+title: "Cette transaction est-elle frauduleuse ?"
+format: html
+execute:
+  echo: false
+---
+
+## 💳 Détection de fraude bancaire
+
+Testez notre modèle en ajustant les caractéristiques d’une transaction.
+
+```{ojs}
+apiRoot = "https://fraud-detection.lab.sspcloud.fr"
+```
+
+```{ojs}
+viewof scenario = Inputs.radio(
+  new Map([
+    ["Transaction normale", "normal"],
+    ["Transaction suspecte", "suspicious"]
+  ]),
+  {
+    value: "normal",
+    label: html`<b>Profil</b>`
+  }
+)
+```
+
+```{ojs}
+defaults = scenario === "normal"
+  ? {
+      scaled_time: 0,
+      scaled_amount: -0.2,
+      V1: 0.2, V2: 0.1, V3: 0.3, V4: -0.1, V5: 0.2,
+      V6: 0.0, V7: 0.1, V8: 0.0, V9: -0.1, V10: 0.0,
+      V11: 0.1, V12: 0.0, V13: 0.0, V14: -0.2, V15: 0.0,
+      V16: 0.1, V17: -0.1, V18: 0.0, V19: 0.0, V20: 0.0,
+      V21: 0.0, V22: 0.1, V23: 0.0, V24: 0.0, V25: 0.1,
+      V26: 0.0, V27: 0.0, V28: 0.0
+    }
+  : {
+      scaled_time: 1.5,
+      scaled_amount: 3.0,
+      V1: -4.5, V2: 3.2, V3: -2.8, V4: 2.7, V5: -1.9,
+      V6: -2.0, V7: 2.4, V8: -1.2, V9: 1.8, V10: -2.5,
+      V11: 2.1, V12: -1.7, V13: 0.8, V14: -5.5, V15: 1.1,
+      V16: -2.4, V17: 4.2, V18: -1.6, V19: 0.9, V20: 0.4,
+      V21: 1.3, V22: -0.8, V23: 0.6, V24: -0.9, V25: 0.5,
+      V26: -0.7, V27: 0.8, V28: 0.3
+    }
+```
+
+::: {.columns}
+
+::: {.column width="50%"}
+
+```{ojs}
+viewof scaled_time = Inputs.range([-5, 5], {
+  step: 0.1,
+  value: defaults.scaled_time,
+  label: "Temps standardisé"
+})
+```
+
+```{ojs}
+viewof scaled_amount = Inputs.range([-2, 10], {
+  step: 0.1,
+  value: defaults.scaled_amount,
+  label: "Montant standardisé"
+})
+```
+
+```{ojs}
+viewof V1 = Inputs.range([-10, 10], {step: 0.1, value: defaults.V1, label: "V1"})
+viewof V2 = Inputs.range([-10, 10], {step: 0.1, value: defaults.V2, label: "V2"})
+viewof V3 = Inputs.range([-10, 10], {step: 0.1, value: defaults.V3, label: "V3"})
+viewof V4 = Inputs.range([-10, 10], {step: 0.1, value: defaults.V4, label: "V4"})
+viewof V5 = Inputs.range([-10, 10], {step: 0.1, value: defaults.V5, label: "V5"})
+viewof V6 = Inputs.range([-10, 10], {step: 0.1, value: defaults.V6, label: "V6"})
+viewof V7 = Inputs.range([-10, 10], {step: 0.1, value: defaults.V7, label: "V7"})
+viewof V8 = Inputs.range([-10, 10], {step: 0.1, value: defaults.V8, label: "V8"})
+viewof V9 = Inputs.range([-10, 10], {step: 0.1, value: defaults.V9, label: "V9"})
+viewof V10 = Inputs.range([-10, 10], {step: 0.1, value: defaults.V10, label: "V10"})
+viewof V11 = Inputs.range([-10, 10], {step: 0.1, value: defaults.V11, label: "V11"})
+viewof V12 = Inputs.range([-10, 10], {step: 0.1, value: defaults.V12, label: "V12"})
+viewof V13 = Inputs.range([-10, 10], {step: 0.1, value: defaults.V13, label: "V13"})
+viewof V14 = Inputs.range([-10, 10], {step: 0.1, value: defaults.V14, label: "V14"})
+```
+
+:::
+
+::: {.column width="50%"}
+
+```{ojs}
+viewof V15 = Inputs.range([-10, 10], {step: 0.1, value: defaults.V15, label: "V15"})
+viewof V16 = Inputs.range([-10, 10], {step: 0.1, value: defaults.V16, label: "V16"})
+viewof V17 = Inputs.range([-10, 10], {step: 0.1, value: defaults.V17, label: "V17"})
+viewof V18 = Inputs.range([-10, 10], {step: 0.1, value: defaults.V18, label: "V18"})
+viewof V19 = Inputs.range([-10, 10], {step: 0.1, value: defaults.V19, label: "V19"})
+viewof V20 = Inputs.range([-10, 10], {step: 0.1, value: defaults.V20, label: "V20"})
+viewof V21 = Inputs.range([-10, 10], {step: 0.1, value: defaults.V21, label: "V21"})
+viewof V22 = Inputs.range([-10, 10], {step: 0.1, value: defaults.V22, label: "V22"})
+viewof V23 = Inputs.range([-10, 10], {step: 0.1, value: defaults.V23, label: "V23"})
+viewof V24 = Inputs.range([-10, 10], {step: 0.1, value: defaults.V24, label: "V24"})
+viewof V25 = Inputs.range([-10, 10], {step: 0.1, value: defaults.V25, label: "V25"})
+viewof V26 = Inputs.range([-10, 10], {step: 0.1, value: defaults.V26, label: "V26"})
+viewof V27 = Inputs.range([-10, 10], {step: 0.1, value: defaults.V27, label: "V27"})
+viewof V28 = Inputs.range([-10, 10], {step: 0.1, value: defaults.V28, label: "V28"})
+```
+
+:::
+
+:::
+
+```{ojs}
+response = await fetch(`${apiRoot}/predict`, {
+  method: "POST",
+  headers: {"Content-Type": "application/json"},
+  body: JSON.stringify({
+    scaled_time: Number(scaled_time),
+    scaled_amount: Number(scaled_amount),
+    V1: Number(V1),
+    V2: Number(V2),
+    V3: Number(V3),
+    V4: Number(V4),
+    V5: Number(V5),
+    V6: Number(V6),
+    V7: Number(V7),
+    V8: Number(V8),
+    V9: Number(V9),
+    V10: Number(V10),
+    V11: Number(V11),
+    V12: Number(V12),
+    V13: Number(V13),
+    V14: Number(V14),
+    V15: Number(V15),
+    V16: Number(V16),
+    V17: Number(V17),
+    V18: Number(V18),
+    V19: Number(V19),
+    V20: Number(V20),
+    V21: Number(V21),
+    V22: Number(V22),
+    V23: Number(V23),
+    V24: Number(V24),
+    V25: Number(V25),
+    V26: Number(V26),
+    V27: Number(V27),
+    V28: Number(V28)
+  })
+})
+```
+
+```{ojs}
+prediction = await response.json()
+```
+
+
+## 📊 Résultat
+
+```{ojs}
+html`
+<div style="padding:20px; border-radius:12px; background:#f5f5f5; text-align:center; margin-top:20px;">
+  <h2 style="margin-bottom:10px;">
+    ${
+      prediction.decision === "BLOCK"
+        ? "🚨 FRAUDE DÉTECTÉE"
+        : "✅ TRANSACTION AUTORISÉE"
+    }
+  </h2>
+  <p>
+    <b>Probabilité de fraude :</b>
+    ${
+      typeof prediction.fraud_probability === "number"
+        ? (prediction.fraud_probability * 100).toFixed(2) + "%"
+        : "valeur invalide"
+    }
+  </p>
+  <p>
+    <b>Seuil utilisé :</b>
+    ${
+      typeof prediction.threshold === "number"
+        ? (prediction.threshold * 100).toFixed(2) + "%"
+        : "valeur invalide"
+    }
+  </p>
+</div>
+`
+```
+
+## 📚 API
+
+👉 https://fraud-detection.lab.sspcloud.fr/docs
