@@ -2,28 +2,40 @@
 FastAPI application exposing the fraud detection model.
 """
 
+import os
 import joblib
 import pandas as pd
-
-from fastapi.responses import HTMLResponse
-from fastapi import FastAPI
-from pydantic import BaseModel
 from pathlib import Path
 
-THRESHOLD = 0.9084
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import HTMLResponse
+from pydantic import BaseModel
+
+from credit_fraud.logger import get_logger
+
+logger = get_logger(__name__)
+
+DEFAULT_MODEL_PATH = Path(__file__).resolve().parents[2] / "models" / "model.joblib"
+MODEL_PATH = os.getenv("MODEL_PATH", DEFAULT_MODEL_PATH)
 
 app = FastAPI(
     title="Credit Fraud Detection API",
     root_path="/proxy/8000",
 )
 
-
-BASE_DIR = Path(__file__).resolve().parents[2]
-MODEL_PATH = BASE_DIR / "models" / "model.joblib"
-
-print("Loading model from:", MODEL_PATH)  # debug
-
-model = joblib.load(MODEL_PATH)
+try:
+    print(f"Loading artifact from: {MODEL_PATH}")
+    artifact = joblib.load(MODEL_PATH)
+    
+    model = artifact["model"]
+    THRESHOLD = artifact["threshold"]
+    
+    logger.info(f"Model successfully loaded. Active threshold is: {THRESHOLD:.4f}")
+    
+except Exception as e:
+    logger.error(f"CRITICAL ERROR loading model from {MODEL_PATH}: {e}")
+    model = None
+    THRESHOLD = 0.5  
 
 
 class TransactionInput(BaseModel):
@@ -64,7 +76,6 @@ def root():
     <html>
         <body>
             <h1>Credit fraud detection API is running</h1>
-                <h2>API running...</h2>
         </body>
     </html>
     """
@@ -80,17 +91,23 @@ FEATURES = [
 
 @app.post("/predict")
 def predict(transaction: TransactionInput):
-    data = pd.DataFrame([transaction.model_dump()])
 
-    
+    if model is None:
+        logger.error("Prediction requested but model is unavailable.")
+        raise HTTPException(status_code=503, detail="Model is currently unavailable.")
+
+    data = pd.DataFrame([transaction.model_dump()])
     data = data[FEATURES]
 
-    fraud_probability = model.predict_proba(data)[0, 1]
+    fraud_probability = float(model.predict_proba(data)[0, 1])
     prediction = int(fraud_probability >= THRESHOLD)
 
+    decision = "BLOCK" if prediction == 1 else "ALLOW"
+    logger.info(f"Prediction made: proba={fraud_probability:.4f} | decision={decision}")    
+
     return {
-    "fraud_probability": float(fraud_probability),
-    "threshold": THRESHOLD,
-    "prediction": prediction,
-    "decision": "BLOCK" if prediction == 1 else "ALLOW"
-}
+        "fraud_probability": fraud_probability,
+        "threshold": THRESHOLD,
+        "prediction": prediction,
+        "decision": decision
+    }
