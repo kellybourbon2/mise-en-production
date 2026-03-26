@@ -10,6 +10,8 @@ uv run uvicorn credit_fraud.api.app:app --app-dir src --reload
 
 Then go to  PORTS, Forwarded Address, right click on the link, open in Browser
 
+The deployment of the app is managed via the repo GitOps : https://github.com/remi-guy/mise-en-production-deployment.git
+
 
 # Credit Card Fraud Detection – Deployment Project (S3 Data Source)
 ## Context
