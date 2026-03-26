@@ -76,6 +76,7 @@ def root():
     <html>
         <body>
             <h1>Credit fraud detection API is running</h1>
+            <h2>API running...</h2>
         </body>
     </html>
     """
