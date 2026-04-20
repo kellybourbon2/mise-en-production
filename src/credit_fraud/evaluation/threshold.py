@@ -4,7 +4,9 @@ Decision-threshold optimisation on the Precision-Recall curve.
 
 import numpy as np
 from sklearn.metrics import precision_recall_curve
+
 from credit_fraud.logger import get_logger
+
 logger = get_logger(__name__)
 
 
@@ -12,12 +14,12 @@ class ThresholdResult:
     """Output of the threshold search."""
 
     def __init__(self, threshold, best_f1, precisions, recalls, thresholds, best_idx):
-        self.threshold  = threshold
-        self.best_f1    = best_f1
+        self.threshold = threshold
+        self.best_f1 = best_f1
         self.precisions = precisions
-        self.recalls    = recalls
+        self.recalls = recalls
         self.thresholds = thresholds
-        self.best_idx   = best_idx
+        self.best_idx = best_idx
 
     def apply(self, y_scores):
         """Convert probability scores to hard labels using the optimal threshold."""
@@ -43,16 +45,16 @@ def find_best_threshold(y_true, y_scores):
 
     # precision_recall_curve returns len(thresholds) == len(precisions) - 1
     # so we slice to keep arrays aligned
-    denom    = precisions[:-1] + recalls[:-1]
+    denom = precisions[:-1] + recalls[:-1]
     f1_scores = np.where(
         denom > 0,
         2 * (precisions[:-1] * recalls[:-1]) / denom,
         0.0,
     )
 
-    best_idx      = int(np.argmax(f1_scores))
+    best_idx = int(np.argmax(f1_scores))
     best_threshold = float(thresholds[best_idx])
-    best_f1        = float(f1_scores[best_idx])
+    best_f1 = float(f1_scores[best_idx])
 
     logger.info(f"Optimal threshold: {best_threshold:.4f} -> F1={best_f1:.4f}")
 

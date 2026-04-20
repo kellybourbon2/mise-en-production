@@ -1,22 +1,31 @@
 # 1. Environment Setup
 
-import duckdb
 import warnings
 
+import duckdb
 import matplotlib.pyplot as plt
 import numpy as np
-import seaborn as sns
 import pandas as pd
-
+import seaborn as sns
 from sklearn.compose import ColumnTransformer
+from sklearn.metrics import (
+    average_precision_score,
+    confusion_matrix,
+    f1_score,
+    precision_recall_curve,
+    precision_score,
+    recall_score,
+    roc_auc_score,
+)
+from sklearn.model_selection import (
+    RandomizedSearchCV,
+    StratifiedKFold,
+    cross_validate,
+    train_test_split,
+)
 from sklearn.pipeline import Pipeline
-from sklearn.metrics import (recall_score, precision_score, f1_score,
-                             roc_auc_score, average_precision_score,
-                             confusion_matrix, precision_recall_curve)
-from sklearn.model_selection import train_test_split, RandomizedSearchCV
 from sklearn.preprocessing import RobustScaler
 from xgboost import XGBClassifier
-from sklearn.model_selection import StratifiedKFold, cross_validate
 
 sns.set(style="whitegrid", palette="muted")
 pd.set_option('display.max_columns', None)
@@ -309,8 +318,14 @@ fig, ax = plt.subplots(1, 2, figsize=(15, 6))
 
 # Plot A: Precision-Recall Curve
 ax[0].plot(recalls, precisions, label='XGBoost', color='teal', lw=2)
-ax[0].scatter(recalls[:-1][best_idx], precisions[:-1][best_idx], marker='o',
-            color='red', label=f'Best F1 (Threshold={best_threshold:.2f})', zorder=5)
+ax[0].scatter(
+    recalls[:-1][best_idx],
+    precisions[:-1][best_idx],
+    marker="o",
+    color="red",
+    label=f"Best F1 (Threshold={best_threshold:.2f})",
+    zorder=5,
+)
 ax[0].set_title('Precision-Recall Curve')
 ax[0].set_xlabel('Recall')
 ax[0].set_ylabel('Precision')

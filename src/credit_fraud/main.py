@@ -5,21 +5,21 @@ Run:
     python -m credit_fraud.main
 """
 
-import pandas as pd
 import joblib
-import os
+import pandas as pd
 
 from credit_fraud.data.loader import load_parquet_from_s3
+from credit_fraud.evaluation.cross_validation import cross_validate_model
+from credit_fraud.evaluation.metrics import business_impact, evaluate
+from credit_fraud.evaluation.threshold import find_best_threshold
+from credit_fraud.logger import get_logger, setup_logging
 from credit_fraud.preprocessing.pipeline import preprocess
 from credit_fraud.training.model import build_weighted_xgb, compute_scale_pos_weight
 from credit_fraud.training.tuning import tune_xgb
-from credit_fraud.evaluation.metrics import evaluate, business_impact
-from credit_fraud.evaluation.threshold import find_best_threshold
-from credit_fraud.evaluation.cross_validation import cross_validate_model
-from credit_fraud.logger import setup_logging, get_logger
 
 setup_logging()
 logger = get_logger("credit_fraud.main")
+
 
 def run_pipeline():
     # 1. Load raw data
@@ -30,12 +30,13 @@ def run_pipeline():
 
     # 3. Baseline model (cost-sensitive, default hyperparameters)
     scale_weight = compute_scale_pos_weight(split.y_train)
-    base_model   = build_weighted_xgb(scale_weight)
+    base_model = build_weighted_xgb(scale_weight)
 
     logger.info("Training baseline XGBoost ...")
     base_model.fit(split.X_train, split.y_train)
 
     cv_summary = cross_validate_model(base_model, split.X_train, split.y_train)
+    logger.info("Cross-validation summary:\n%s", cv_summary)
 
     y_pred_base = base_model.predict(split.X_test)
     y_prob_base = base_model.predict_proba(split.X_test)[:, 1]
@@ -57,7 +58,7 @@ def run_pipeline():
     # 5. Threshold optimisation
     threshold_result = find_best_threshold(split.y_test, y_prob_opt)
 
-    y_pred_thresh    = threshold_result.apply(y_prob_opt)
+    y_pred_thresh = threshold_result.apply(y_prob_opt)
     threshold_scores = evaluate(
         f"XGBoost (threshold={threshold_result.threshold:.2f})",
         split.y_test,
@@ -66,6 +67,7 @@ def run_pipeline():
     )
 
     impact = business_impact(split.y_test, y_pred_thresh)
+    logger.info("Business impact:\n%s", impact)
 
     # 6. Summary table
     summary = pd.DataFrame([
@@ -82,7 +84,11 @@ def run_pipeline():
         "threshold": threshold_result.threshold
     }
     joblib.dump(artifact, "src/models/model.joblib")
-    logger.info(f"Model and threshold ({threshold_result.threshold:.4f}) saved to src/models/model.joblib")
+    logger.info(
+        "Model and threshold (%.4f) saved to src/models/model.joblib",
+        threshold_result.threshold,
+    )
+
 
 if __name__ == "__main__":
     run_pipeline()

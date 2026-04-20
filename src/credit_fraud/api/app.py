@@ -3,10 +3,10 @@ FastAPI application exposing the fraud detection model.
 """
 
 import os
-import joblib
-import pandas as pd
 from pathlib import Path
 
+import joblib
+import pandas as pd
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
@@ -26,16 +26,16 @@ app = FastAPI(
 try:
     print(f"Loading artifact from: {MODEL_PATH}")
     artifact = joblib.load(MODEL_PATH)
-    
+
     model = artifact["model"]
     THRESHOLD = artifact["threshold"]
-    
+
     logger.info(f"Model successfully loaded. Active threshold is: {THRESHOLD:.4f}")
-    
+
 except Exception as e:
     logger.error(f"CRITICAL ERROR loading model from {MODEL_PATH}: {e}")
     model = None
-    THRESHOLD = 0.5  
+    THRESHOLD = 0.5
 
 
 class TransactionInput(BaseModel):
@@ -69,6 +69,7 @@ class TransactionInput(BaseModel):
     V26: float
     V27: float
     V28: float
+
 
 @app.get("/", response_class=HTMLResponse)
 def root():
@@ -104,7 +105,7 @@ def predict(transaction: TransactionInput):
     prediction = int(fraud_probability >= THRESHOLD)
 
     decision = "BLOCK" if prediction == 1 else "ALLOW"
-    logger.info(f"Prediction made: proba={fraud_probability:.4f} | decision={decision}")    
+    logger.info(f"Prediction made: proba={fraud_probability:.4f} | decision={decision}")
 
     return {
         "fraud_probability": fraud_probability,

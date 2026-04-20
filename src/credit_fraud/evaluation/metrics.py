@@ -2,14 +2,18 @@
 Model evaluation: scalar metrics + business impact summary.
 """
 
-import numpy as np
 import pandas as pd
 from sklearn.metrics import (
-    recall_score, precision_score, f1_score,
-    roc_auc_score, average_precision_score,
+    average_precision_score,
     confusion_matrix,
+    f1_score,
+    precision_score,
+    recall_score,
+    roc_auc_score,
 )
+
 from credit_fraud.logger import get_logger
+
 logger = get_logger(__name__)
 
 
@@ -18,11 +22,11 @@ class ModelScores:
 
     def __init__(self, model_name, recall, precision, f1, roc_auc, pr_auc):
         self.model_name = model_name
-        self.recall     = recall
-        self.precision  = precision
-        self.f1         = f1
-        self.roc_auc    = roc_auc
-        self.pr_auc     = pr_auc
+        self.recall = recall
+        self.precision = precision
+        self.f1 = f1
+        self.roc_auc = roc_auc
+        self.pr_auc = pr_auc
 
     def to_series(self):
         return pd.Series({
@@ -39,10 +43,10 @@ class BusinessImpact:
     """Confusion-matrix breakdown in business terms."""
 
     def __init__(self, true_positives, false_positives, false_negatives, true_negatives):
-        self.true_positives  = true_positives
+        self.true_positives = true_positives
         self.false_positives = false_positives
         self.false_negatives = false_negatives
-        self.true_negatives  = true_negatives
+        self.true_negatives = true_negatives
 
     @property
     def total_blocked(self):
