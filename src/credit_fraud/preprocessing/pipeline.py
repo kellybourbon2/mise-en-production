@@ -2,12 +2,12 @@
 Preprocessing: robust scaling + stratified train/test split.
 """
 
-import pandas as pd
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import RobustScaler
 
-from credit_fraud.config.settings import preprocessing_cfg, SEED
+from credit_fraud.config.settings import SEED, preprocessing_cfg
 from credit_fraud.logger import get_logger
+
 logger = get_logger(__name__)
 
 
@@ -18,9 +18,9 @@ class SplitData:
     """
     def __init__(self, X_train, X_test, y_train, y_test):
         self.X_train = X_train
-        self.X_test  = X_test
+        self.X_test = X_test
         self.y_train = y_train
-        self.y_test  = y_test
+        self.y_test = y_test
 
 
 def scale_features(df, cfg=None):
@@ -102,19 +102,19 @@ def preprocess(df, cfg=None, seed=SEED):
 
     # 2. fit scaler on train only
     scaler = RobustScaler()
-    
+
     X_train = split.X_train.copy()
-    X_test  = split.X_test.copy()
+    X_test = split.X_test.copy()
 
     for col in cfg.columns_to_scale:
         scaler.fit(X_train[[col]])
         X_train[f"scaled_{col.lower()}"] = scaler.transform(X_train[[col]])
-        X_test[f"scaled_{col.lower()}"]  = scaler.transform(X_test[[col]])
-    
+        X_test[f"scaled_{col.lower()}"] = scaler.transform(X_test[[col]])
+
     X_train.drop(list(cfg.columns_to_scale), axis=1, inplace=True)
     X_test.drop(list(cfg.columns_to_scale), axis=1, inplace=True)
 
     split.X_train = X_train
-    split.X_test  = X_test
+    split.X_test = X_test
 
     return split

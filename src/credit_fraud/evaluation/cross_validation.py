@@ -7,6 +7,7 @@ from sklearn.model_selection import StratifiedKFold, cross_validate
 
 from credit_fraud.config.settings import SEED
 from credit_fraud.logger import get_logger
+
 logger = get_logger(__name__)
 
 
