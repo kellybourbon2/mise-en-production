@@ -14,8 +14,8 @@ The main areas for improvement would be:
 - experiment tracking with MLflow
 - better environment-variable management (.env)
 - externalized model artifact storage
-- stronger onboarding documentation
-- automated linting through pre-commit hooks
+- stronger onboarding documentation to change the Dockerfile credentials, image destination, ...
+- automated lint/ruff through pre-commit hooks
 
 
 # Global Appreciation of the Project
@@ -46,6 +46,7 @@ S3_ENDPOINT=...
 S3_FILEPATH=data/raw/creditcard.parquet
 ```  
 and load them through python-dotenv.
+- In addition, no guidance is provided regarding the need for credentials such as session_token, access_key_id, and secret_access_key, which are required to load data from S3 when we are in a local VSCode (not on Onyxia) for example.
 
 ## 3. Dependency Management
 - The use of pyproject.toml together with uv is an excellent choice, as it simplifies dependency management and compatibility resolution.
@@ -63,6 +64,7 @@ https://fraud-detection.lab.sspcloud.fr seems stuck on the message "API running"
 ## 5. Docker
 - The README.md clearly explains how to build a new Docker image in the development repository with a specific tag, which is helpful.
 - However, no explanation is provided regarding how to configure DockerHub credentials (secrets and variables) in GitHub Actions. It would also have been useful to explain how another user could redirect the image to their own DockerHub repository.
+- In the ` github/workflow/prod.yml` and in Github Actions: the DOCKERHUB_USERNAME is set as a secret, while in reality it's a variable (*remiguy*)
 
 ## 6. GitOps
 - Having a separate GitOps repository is a very relevant architectural decision.
@@ -88,6 +90,6 @@ These workflows are correctly organized under .github/workflows.
 - The use of RandomizedSearchCV is a strong choice, as it provides a robust and transparent tuning process.
 - Hyperparameters are centralized in config/settings.py, which improves reproducibility and maintainability.
 - The main.py file orchestrates the full pipeline (data loading, preprocessing, training, evaluation, model saving)
-- MLflow could have been added to track experiments, metrics, and model versions more effectively.
+- **MLflow** could have been added to track experiments, metrics, and model versions more effectively.
 - Finally, the trained model is currently saved locally with: joblib.dump(artifact, "src/models/model.joblib"). A better approach would be to store artifacts externally in S3 for example.
 
