@@ -33,12 +33,25 @@ It allows to test the Machine Learning model with different values for the featu
 
 This project requires access to **Onyxia – SSPCloud Datalab**, as well as a **VSCode-Python** service running for less than 5 days, in order to access the data stored on S3 at : `s3://remiguy/diffusion/mep/data/raw/creditcard.parquet`
 
-Open a terminal and set dependencies and configuration with :
-
+- Open a terminal and set dependencies and configuration with :
 ```bash
 git clone https://github.com/mathis-dumont/mise-en-production.git  # If not done yet
 cd mise-en-production
 bash install.sh
+```
+
+- You can load the data in your own S3 bucket by filling the below file: 
+```bash
+cp .env_example .env
+```
+>You can go on Onyxia: Mon Compte > Connection au Stockage to find these credentials
+
+These variables are loaded automatically in the code thanks to python-dotenv.
+
+- If you want to add some new features to the developement repertory, please make sure to respect our standards in term of code, by installing the following pre-commit hook: 
+
+```bash
+uv run pre-commit install 
 ```
 
 ### Tree
@@ -87,6 +100,8 @@ git tag -a v*.*.* -m "comment"
 git push --tags
 ```
 
+Note that the image is pused through the following Dockerhub: *remiguy/mise-en-prod-fraud*
+If you want to change the destination dockerhub, you can change the image path in `.github/worfklows.prod.yml`. Then, you should change the dockerhub credentials with the new ones in the Github Actions secrets of the project (DOCKERHUB_USERNAME_FRAUD and DOCKERHUB_TOKEN_FRAUD).
 
 ### Deployment (GitOps)
 
